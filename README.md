@@ -8,9 +8,11 @@ Our team's project for the **HCL Hackathon 2026**.
 
 | Name | Role | GitHub |
 |------|------|--------|
-| Sandeep Naik | Team lead | @sandeepnaik020 |
-|  |  |  |
-|  |  |  |
+| Sandeep Naik | Team lead | [sandeepnaik020](https://github.com/sandeepnaik020) |
+|  |  | [arjun-a-k](https://github.com/arjun-a-k) |
+|  |  | [Bendi2402](https://github.com/Bendi2402) |
+|  |  | [srikanth2245](https://github.com/srikanth2245) |
+|  |  | [shahulhameed2002](https://github.com/shahulhameed2002) |
 
 ## Repository layout
 

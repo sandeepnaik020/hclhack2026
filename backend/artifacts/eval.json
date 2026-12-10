@@ -1,0 +1,544 @@
+{
+  "dataset": {
+    "test_tickets": 90,
+    "retrieval_queries": 84,
+    "pipeline_runs": 90,
+    "sources": [
+      "synthetic-demo"
+    ],
+    "embedder": "bge:BAAI/bge-small-en-v1.5",
+    "classifier": "tfidf-lr-calibrated-420",
+    "llm_used": false
+  },
+  "classification": {
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "labels": [
+      "Email & Collaboration",
+      "Access & Identity",
+      "Hardware",
+      "Application",
+      "Network",
+      "Security"
+    ],
+    "confusion": [
+      [
+        18,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        17,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        15,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        14,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        14,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        12
+      ]
+    ],
+    "targets": {
+      "category": {
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "labels": [
+          "Email & Collaboration",
+          "Access & Identity",
+          "Hardware",
+          "Application",
+          "Network",
+          "Security"
+        ],
+        "confusion": [
+          [
+            18,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            17,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            15,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            14,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            14,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            12
+          ]
+        ],
+        "per_class": [
+          {
+            "label": "Email & Collaboration",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 18
+          },
+          {
+            "label": "Access & Identity",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 17
+          },
+          {
+            "label": "Hardware",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 15
+          },
+          {
+            "label": "Application",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 14
+          },
+          {
+            "label": "Network",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 14
+          },
+          {
+            "label": "Security",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          }
+        ]
+      },
+      "subcategory": {
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "labels": [
+          "Database",
+          "Phishing",
+          "MFA",
+          "Outlook",
+          "Laptop",
+          "Password reset",
+          "Teams",
+          "Wi-Fi",
+          "Shared mailbox",
+          "Printer",
+          "Malware",
+          "VPN"
+        ],
+        "confusion": [
+          [
+            9,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            8,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            8,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            7,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            7,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            7,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            6,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            6,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            5,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            5,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ]
+        ],
+        "per_class": [
+          {
+            "label": "Database",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 9
+          },
+          {
+            "label": "Phishing",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8
+          },
+          {
+            "label": "MFA",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8
+          },
+          {
+            "label": "Outlook",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7
+          },
+          {
+            "label": "Laptop",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7
+          },
+          {
+            "label": "Password reset",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7
+          },
+          {
+            "label": "Teams",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          },
+          {
+            "label": "Wi-Fi",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          },
+          {
+            "label": "Shared mailbox",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          {
+            "label": "Printer",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          {
+            "label": "Malware",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "label": "VPN",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          }
+        ]
+      },
+      "priority": {
+        "accuracy": 0.7,
+        "macro_f1": 0.666,
+        "labels": [
+          "Medium",
+          "Low",
+          "High"
+        ],
+        "confusion": [
+          [
+            36,
+            7,
+            0
+          ],
+          [
+            20,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            22
+          ]
+        ],
+        "per_class": [
+          {
+            "label": "Medium",
+            "precision": 0.643,
+            "recall": 0.837,
+            "f1": 0.727,
+            "support": 43
+          },
+          {
+            "label": "Low",
+            "precision": 0.417,
+            "recall": 0.2,
+            "f1": 0.27,
+            "support": 25
+          },
+          {
+            "label": "High",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 22
+          }
+        ]
+      }
+    },
+    "gold": null
+  },
+  "retrieval": {
+    "recall_at_5": 0.94,
+    "mrr": 0.857,
+    "ablation": [
+      {
+        "method": "BM25 only",
+        "recall_at_5": 0.929,
+        "mrr": 0.85
+      },
+      {
+        "method": "Vector only (bge:BAAI/bge-small-en-v1.5)",
+        "recall_at_5": 0.952,
+        "mrr": 0.839
+      },
+      {
+        "method": "Hybrid (RRF) (bge:BAAI/bge-small-en-v1.5)",
+        "recall_at_5": 0.94,
+        "mrr": 0.857
+      }
+    ],
+    "judged": null
+  },
+  "fallback": {
+    "vague_cases": 10,
+    "flagged_low": 10
+  },
+  "confidence_bands": {
+    "high": {
+      "n": 90,
+      "category_accuracy": 1.0
+    }
+  },
+  "traceability": {
+    "steps": 336,
+    "with_valid_citation": 1.0,
+    "verified": 1.0
+  }
+}

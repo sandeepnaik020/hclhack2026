@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8.0
+# optional: reading the dataset straight from Hugging Face (--input hf:Tobi-Bueck/customer-support-tickets)
+datasets>=2.18
+# optional: offline/finetune_embeddings.py
+accelerate>=0.26

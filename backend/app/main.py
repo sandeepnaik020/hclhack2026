@@ -1,246 +1,207 @@
-"""ResolveIQ backend: real pipeline behind the frontend's API contract (see frontend/src/api).
+"""FastAPI app. Run: uvicorn app.main:app --port 8000   (from the backend/ folder)"""
+from __future__ import annotations
 
-Run from the repo root:  HF_HUB_OFFLINE=1 .venv/bin/uvicorn backend.app.main:app --port 8000
-Pipeline per ticket: clean text -> frozen bge-small embedding -> classifier heads
-(type head trained on SHAP-filtered data) -> top-5 similar past tickets -> qwen3:4b writes
-cited steps (Ollama) -> citation check -> confidence band / escalation.
-"""
+import csv
+import io
 import json
-import sys
-from datetime import datetime
-from pathlib import Path
+import logging
+import threading
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
-import joblib
 import numpy as np
-import pandas as pd
-import requests
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
-from sentence_transformers import SentenceTransformer
-from sklearn.metrics import confusion_matrix
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "ml"))
-from text_utils import build_text  # noqa: E402
+from . import config, db, schemas
+from .auth import current_user, require_admin
+from .modules import mttr
+from .modules.preprocess import mask, search_text
+from .pipeline import AppState, analyze, audit_rows
 
-LLM = "qwen3:4b"
-GROUP = {"Technical Support": "Tech-Support-L2", "IT Support": "IT Service Desk", "Product Support": "Product-L2",
-         "Customer Service": "Customer-Service", "Billing and Payments": "Billing-Team",
-         "Returns and Exchanges": "Returns-Team", "Service Outages and Maintenance": "Ops-NOC",
-         "Sales and Pre-Sales": "Sales-Team", "Human Resources": "HR-Desk", "General Inquiry": "Service Desk"}
-
-app = FastAPI(title="ResolveIQ")
-enc = SentenceTransformer("BAAI/bge-small-en-v1.5", device="cpu")
-heads = joblib.load(ROOT / "models" / "heads.joblib")
-kb = pd.read_csv(ROOT / "data" / "train_pool.csv").fillna("")
-emb = np.load(ROOT / "models" / "emb_train.npy")
-AUDIT, FEEDBACK, counter = [], [], [0]
-import re
-_MASK = [(re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "[EMAIL]"), (re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b"), "[IP]"),
-         (re.compile(r"\+?\d[\d\s().-]{7,}\d"), "[PHONE]")]
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("api")
 
 
-def mask(text, role):
-    if role != "L1" or not isinstance(text, str):
-        return text
-    for pat, tok in _MASK:
-        text = pat.sub(tok, text)
-    return text
-now = lambda: datetime.now().isoformat(timespec="seconds")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.core = AppState()
+    app.state.lock = threading.Lock()  # SQLite writes one at a time
+    log.info("Ready: %s", app.state.core.versions)
+    yield
+    app.state.core.con.close()
 
 
-def label(key, x):
-    clf = heads[key]
-    p = clf.predict_proba(x)[0]
-    return {"label": str(clf.classes_[p.argmax()]).title() if key == "priority" else str(clf.classes_[p.argmax()]),
-            "confidence": round(float(p.max()), 2)}
+app = FastAPI(title="IT Ticket Assistant API", version="1.0.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=config.CORS_ORIGINS,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-Analyst-Id", "X-User-Role"],
+)
 
 
-def row(r, score, role="L1"):
-    return {"ticket_id": r.ticket_id, "subject": mask(r.title or r.text[:80], role), "category": r.category,
-            "priority": r.priority.title(), "application": r.subcategory, "status": "Resolved",
-            "created_at": None, "resolution": mask(r.resolution, role), "score": round(float(score), 2),
-            "is_duplicate": bool(score >= 0.95)}
+def core(request: Request) -> AppState:
+    return request.app.state.core
 
 
-def write_steps(ticket, ev):
-    evidence = "\n".join(f"[{r.ticket_id}] {r.resolution[:400]}" for r in ev.itertuples())
-    prompt = ("You are an IT support assistant. Using ONLY the past resolutions in EVIDENCE, write 3-5 short "
-              "numbered resolution steps for the NEW TICKET. Every step must cite the ticket ID(s) it is based on. "
-              "If the evidence has no real fix, return no steps and one clarification question.\n"
-              'Return JSON: {"title":"short fix title","steps":[{"text":"...","citations":["INC-..."]}],'
-              '"clarification_question":""}\n\n'
-              f"<NEW_TICKET>\n{ticket}\n</NEW_TICKET>\n\n<EVIDENCE>\n{evidence}\n</EVIDENCE>")
-    r = requests.post("http://localhost:11434/api/chat", timeout=180, json={
-        "model": LLM, "stream": False, "think": False, "format": "json", "keep_alive": "2h",
-        "options": {"temperature": 0.1, "num_predict": 450}, "messages": [{"role": "user", "content": prompt}]})
-    return json.loads(r.json()["message"]["content"])
+def _t(s):
+    d = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
-@app.post("/analyze")
-def analyze(t: dict, x_analyst_id: str = Header("unknown"), x_user_role: str = Header("L1")):
-    created = now()
-    text = build_text(t.get("title", ""), t.get("description", ""))
-    x = enc.encode([text], normalize_embeddings=True)
-    sims = emb @ x[0]
-    top = np.argsort(-sims)[:5]
-    ev = kb.iloc[top]
-    best = float(sims[top[0]])
-    cls = {"category": label("category", x), "priority": label("priority", x),
-           "type": label("type_B_shap", x), "subcategory": {"label": ev.iloc[0].subcategory, "confidence": round(best, 2)}}
-    cls["priority"]["rule_fired"] = None
-    cls["category"]["top_words"] = []
-    neighbour_cat = ev.category.value_counts()
-    agree = float(neighbour_cat.iloc[0] / len(ev))
-    too_short = len(text.split()) < 6
-
-    paths, evidence, question = [], [], None
-    try:
-        out = write_steps(text, ev)
-        valid = set(ev.ticket_id)
-        steps = [{"text": s.get("text", ""), "citations": [c for c in s.get("citations", []) if c in valid],
-                  "verified": any(c in valid for c in s.get("citations", []))} for s in out.get("steps", [])]
-        if steps:
-            paths = [{"path_id": "path-1", "title": out.get("title") or "Recommended fix", "steps": steps}]
-        question = out.get("clarification_question") or None
-    except Exception:  # LLM down -> extractive fallback
-        paths = [{"path_id": "path-1", "title": "Past resolutions (extractive fallback)",
-                  "steps": [{"text": r.resolution[:200], "citations": [r.ticket_id], "verified": True}
-                            for r in ev.head(3).itertuples()]}]
-    cited = {c for p in paths for s in p["steps"] for c in s["citations"]}
-    evidence = [{"source_id": r.ticket_id, "source_type": "ticket", "excerpt": r.resolution[:300],
-                 "why": f"Similar past ticket (similarity {sims[i]:.2f}, {r.category} / {r.subcategory})"}
-                for i, r in zip(top, ev.itertuples()) if r.ticket_id in cited]
-    G = (sum(s["verified"] for p in paths for s in p["steps"]) / max(1, sum(len(p["steps"]) for p in paths)))
-    score = round(0.45 * best + 0.25 * agree + 0.15 * cls["category"]["confidence"] + 0.15 * G, 2)
-    band = "low" if (too_short or best < 0.75 or not paths) else "high" if score >= 0.7 else "medium"
-    reason = ("Description is too short to match reliably" if too_short else
-              f"Best match similarity {best:.2f}; {int(agree * 5)} of 5 similar tickets share a category; "
-              f"{G:.0%} of steps cite retrieved tickets")
-    counter[0] += 1
-    result = {
-        "ticket_id": f"NEW-{counter[0]:05d}", "analysis_id": f"AN-{counter[0]:06d}",
-        "timestamps": {"created_at": created, "recommendation_at": now()},
-        "classification": cls, "similar_tickets": [row(r, sims[i], x_user_role) for i, r in zip(top, ev.itertuples())],
-        "recommendation": {"paths": paths if band != "low" or paths else [], "evidence": evidence},
-        "confidence": {"score": score, "band": band, "reason": reason,
-                       "signals": {"C": cls["category"]["confidence"], "S": round(best, 2), "A": round(agree, 2), "G": round(G, 2)}},
-        "escalation": {"suggested_group": GROUP.get(cls["category"]["label"], "Service Desk"),
-                       "clarifying_question": question or ("Which application is affected, and is there an error "
-                                                           "message or code?" if band == "low" else None)},
-    }
-    AUDIT.insert(0, {"analysis_id": result["analysis_id"], "ticket_id": result["ticket_id"], "created_at": created,
-                     "analyst_id": x_analyst_id, "role": x_user_role, "input": t, "classification": cls,
-                     "evidence": evidence, "recommendation": {"paths": paths}, "confidence": result["confidence"],
-                     "recommendation_at": result["timestamps"]["recommendation_at"], "recommendation_shown_at": None,
-                     "decision": None, "resolved_at": None, "resolution_note": None})
-    return result
+# ------------------------------------------------------------------ health
+@app.get("/health")
+def health(request: Request):
+    c = core(request)
+    n_pool = len(c.retriever.pool)
+    return {"status": "ok", "versions": c.versions, "pool_tickets": n_pool, "kb_articles": len(c.retriever.kb),
+            "llm_provider": c.llm.name}
 
 
-@app.get("/search")
-def search(q: str = "", category: str = "", status: str = "", x_user_role: str = Header("L1")):
-    d = kb if not category else kb[kb.category == category]
-    if q:
-        sims = emb[d.index] @ enc.encode([q], normalize_embeddings=True)[0]
-        d = d.assign(score=sims).sort_values("score", ascending=False).head(25)
+# ------------------------------------------------------------------ FR-01..05, FR-08
+@app.post("/analyze", response_model=schemas.AnalyzeResponse)
+def analyze_route(body: schemas.AnalyzeRequest, request: Request, user=Depends(current_user)):
+    with request.app.state.lock:
+        return analyze(core(request), body.model_dump(), user)
+
+
+# ------------------------------------------------------------------ FR-07
+@app.get("/filters", response_model=schemas.FiltersResponse)
+def filters(request: Request, user=Depends(current_user)):
+    R = core(request).retriever
+    allowed = R.mask_for(user["role"])
+    out = {}
+    for k in ("application", "category", "status", "assignment_group", "environment"):
+        out[k] = sorted({str(r.get(k)) for r, ok in zip(R.pool, allowed) if ok and r.get(k)})
+    return out
+
+
+# ------------------------------------------------------------------ FR-02 + FR-07
+@app.get("/search", response_model=schemas.SearchResponse)
+def search(request: Request, user=Depends(current_user), q: str = "", application: str = "", category: str = "",
+           status: str = "", assignment_group: str = "", environment: str = "", date_from: str = "",
+           date_to: str = "", limit: int = Query(200, ge=1, le=500)):
+    c = core(request)
+    R, role = c.retriever, user["role"]
+    allowed = R.mask_for(role, {"application": application, "category": category, "status": status,
+                                "assignment_group": assignment_group, "environment": environment})
+    if date_from or date_to:
+        lo, hi = date_from or "0000", (date_to + "T23:59:59") if date_to else "9999"
+        allowed &= np.array([lo <= str(r.get("created_at") or "") <= hi for r in R.pool])
+    if q.strip():
+        hits = R.search(search_text(q, ""), allowed, k=min(limit, 50))
+        idx = [(i, round(R.rescale(sim), 3)) for i, _rrf, sim, _bm in hits]
     else:
-        d = d.head(25).assign(score=None)
-    res = [{"ticket_id": r.ticket_id, "subject": r.title or r.text[:80], "body": mask(r.description, x_user_role), "category": r.category,
-            "subcategory": r.subcategory, "priority": r.priority.title(), "application": r.subcategory,
-            "environment": "", "assignment_group": GROUP.get(r.category, ""), "status": "Resolved",
-            "created_at": "", "resolution": mask(r.resolution, x_user_role),
-            "score": None if r.score is None else round(float(r.score), 2)} for r in d.itertuples()]
-    return {"results": res, "total": len(res)}
+        idx = sorted(((int(i), None) for i in np.flatnonzero(allowed)),
+                     key=lambda t: str(R.pool[t[0]].get("created_at") or ""), reverse=True)[:limit]
+    show = (lambda s: mask(s)) if role == "L1" else (lambda s: s or "")
+    results = []
+    for i, score in idx:
+        r = R.pool[i]
+        results.append({"ticket_id": r["ticket_id"], "subject": show(r["subject"]), "body": show(r["body"]),
+                        "resolution": show(r["answer"] if r["is_fix"] else ""), "category": r["category"],
+                        "subcategory": r["subcategory"], "priority": r["priority"], "application": r["application"],
+                        "environment": r["environment"], "assignment_group": r["assignment_group"],
+                        "status": r["status"], "created_at": r["created_at"], "score": score})
+    return {"results": results, "total": len(results)}
 
 
-@app.get("/filters")
-def filters():
-    return {"application": [], "category": sorted(kb.category.unique()), "status": ["Resolved"],
-            "assignment_group": sorted(set(GROUP.values())), "environment": []}
+# ------------------------------------------------------------------ FR-06
+@app.post("/feedback", response_model=schemas.StatusResponse)
+def feedback(body: schemas.FeedbackRequest, request: Request, user=Depends(current_user)):
+    c = core(request)
+    con = db.thread_con()
+    if not con.execute("SELECT 1 FROM analyses WHERE analysis_id=?", (body.analysis_id,)).fetchone():
+        raise HTTPException(404, "Unknown analysis_id")
+    with request.app.state.lock:
+        con.execute("INSERT INTO feedback(analysis_id, item_type, item_id, verdict, comment, reviewer, created_at) "
+                      "VALUES (?,?,?,?,?,?,?)", (body.analysis_id, body.item_type, body.item_id, body.verdict,
+                                                 body.comment or "", user["id"], db.now_iso()))
+        con.commit()
+    return {"status": "ok"}
 
 
-@app.post("/feedback")
-def feedback(body: dict, x_analyst_id: str = Header("unknown")):
-    FEEDBACK.append({**body, "by": x_analyst_id, "at": now()})
-    if r := _find(body.get("analysis_id")):
-        r.setdefault("feedback", []).append(FEEDBACK[-1])
-    return {"status": "ok", "received": body, "total_feedback": len(FEEDBACK)}
+def _analysis(analysis_id: str, ticket_id: str):
+    a = db.thread_con().execute("SELECT * FROM analyses WHERE analysis_id=?", (analysis_id,)).fetchone()
+    if not a or a["ticket_id"] != ticket_id:
+        raise HTTPException(404, "Unknown analysis_id for this ticket")
+    return a
 
 
-def _find(aid):
-    return next((r for r in AUDIT if r["analysis_id"] == aid), None)
-
-
-@app.post("/tickets/{tid}/decision")
-def decision(tid: str, body: dict, x_analyst_id: str = Header("unknown")):
-    at = now()
-    if r := _find(body.get("analysis_id")):
-        r["decision"] = {"value": body.get("decision"), "by": x_analyst_id, "at": at,
-                         "escalate_to": body.get("escalate_to"), "edited_text": body.get("edited_text"),
-                         "reason": body.get("reason")}
+# ------------------------------------------------------------------ FR-05 / FR-09 (append-only events)
+@app.post("/tickets/{ticket_id}/decision", response_model=schemas.DecisionResponse)
+def decision(ticket_id: str, body: schemas.DecisionRequest, request: Request, user=Depends(current_user)):
+    _analysis(body.analysis_id, ticket_id)
+    con = db.thread_con()
+    at = db.now_iso()
+    payload = body.model_dump(exclude={"reviewer", "analysis_id"})
+    with request.app.state.lock:
+        con.execute("INSERT INTO audit_events(analysis_id, ticket_id, event_type, actor, at, payload_json) "
+                      "VALUES (?,?,?,?,?,?)", (body.analysis_id, ticket_id, "decision", user["id"], at, db.dumps(payload)))
+        con.commit()
     return {"status": "ok", "decided_at": at}
 
 
-@app.post("/tickets/{tid}/resolve")
-def resolve(tid: str, body: dict):
-    at, minutes = now(), None
-    if r := _find(body.get("analysis_id")):
-        r["resolved_at"], r["resolution_note"] = at, body.get("resolution_note", "")
-        minutes = round((datetime.fromisoformat(at) - datetime.fromisoformat(r["created_at"])).seconds / 60, 1)
+@app.post("/tickets/{ticket_id}/resolve", response_model=schemas.ResolveResponse)
+def resolve(ticket_id: str, body: schemas.ResolveRequest, request: Request, user=Depends(current_user)):
+    a = _analysis(body.analysis_id, ticket_id)
+    con = db.thread_con()
+    at = db.now_iso()
+    payload = body.model_dump(exclude={"reviewer", "analysis_id"})
+    with request.app.state.lock:
+        con.execute("INSERT INTO audit_events(analysis_id, ticket_id, event_type, actor, at, payload_json) "
+                      "VALUES (?,?,?,?,?,?)", (body.analysis_id, ticket_id, "resolve", user["id"], at, db.dumps(payload)))
+        con.commit()
+    minutes = round((_t(at) - _t(a["created_at"])).total_seconds() / 60, 1)
     return {"status": "ok", "resolved_at": at, "time_to_resolve_minutes": minutes}
 
 
+# ------------------------------------------------------------------ FR-08 (Admin only)
 @app.get("/audit")
-def audit(x_user_role: str = Header("L1")):
-    if x_user_role != "Admin":
-        raise HTTPException(403, "Audit log is available to Admin only")
-    return {"rows": AUDIT}
+def audit(request: Request, user=Depends(current_user)):
+    require_admin(user)
+    return {"rows": audit_rows(db.thread_con())}
+
+
+EXPORT_COLS = ["analysis_id", "ticket_id", "created_at", "analyst_id", "role", "input", "classification", "evidence",
+               "recommendation", "confidence", "recommendation_at", "recommendation_shown_at", "decision",
+               "decision_history", "resolved_at", "resolution_note", "model_versions", "prompt_hash", "llm_provider"]
 
 
 @app.get("/audit/export")
-def audit_export(format: str = "json", x_user_role: str = Header("L1")):
-    if x_user_role != "Admin":
-        raise HTTPException(403, "Audit log is available to Admin only")
-    return Response(json.dumps(AUDIT, indent=2), media_type="application/json")
+def audit_export(request: Request, user=Depends(current_user), format: str = Query("csv", pattern="^(csv|json)$")):
+    require_admin(user)
+    rows = audit_rows(db.thread_con())
+    if format == "json":
+        return Response(json.dumps(rows, indent=2, ensure_ascii=False), media_type="application/json",
+                        headers={"Content-Disposition": "attachment; filename=audit_log.json"})
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(EXPORT_COLS)
+    for r in rows:
+        w.writerow([json.dumps(r[k], ensure_ascii=False) if isinstance(r.get(k), (dict, list)) else (r.get(k) or "")
+                    for k in EXPORT_COLS])
+    return Response(buf.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=audit_log.csv"})
 
 
+# ------------------------------------------------------------------ FR-09 + evaluation
 @app.get("/metrics/mttr")
-def mttr():
-    """Measured from this app's own timestamps (created -> resolved). Manual baseline needs the study."""
-    done = [r for r in AUDIT if r["resolved_at"]]
-    hrs = [(datetime.fromisoformat(r["resolved_at"]) - datetime.fromisoformat(r["created_at"])).total_seconds() / 3600
-           for r in done]
-    assisted = round(float(np.mean(hrs)), 3) if hrs else 0
-    return {"simulated": False, "manual_hours": 0, "assisted_hours": assisted, "reduction_pct": 0, "n_manual": 0,
-            "n_assisted": len(hrs), "by_priority": []}
+def metrics_mttr(request: Request, user=Depends(current_user)):
+    return mttr.compute(db.thread_con())
 
 
-_EVAL = {}
-
-
-def _target(y, p):
-    labels = sorted(set(y))
-    cm = confusion_matrix(y, p, labels=labels)
-    per = []
-    for i, l in enumerate(labels):
-        tp, sup, pred = cm[i, i], cm[i].sum(), cm[:, i].sum()
-        pr, rc = (tp / pred if pred else 0), (tp / sup if sup else 0)
-        per.append({"label": l, "precision": round(pr, 3), "recall": round(rc, 3),
-                    "f1": round(2 * pr * rc / (pr + rc) if pr + rc else 0, 3), "support": int(sup)})
-    return {"accuracy": round(float(np.trace(cm) / cm.sum()), 3),
-            "macro_f1": round(float(np.mean([c["f1"] for c in per])), 3),
-            "labels": labels, "confusion": cm.tolist(), "per_class": per}
+EMPTY_EVAL = {
+    "note": "No evaluation yet: run python -m eval.evaluate",
+    "classification": {"accuracy": None, "macro_f1": None, "labels": [], "confusion": []},
+    "retrieval": {"recall_at_5": None, "mrr": None, "ablation": []},
+    "fallback": {"vague_cases": 0, "flagged_low": 0},
+}
 
 
 @app.get("/metrics/eval")
-def metrics_eval():
-    if not _EVAL:  # real numbers on the untouched test split
-        te, Et = pd.read_csv(ROOT / "data" / "test.csv"), np.load(ROOT / "models" / "emb_test.npy")
-        t = {k: _target(te[k].values, heads[h].predict(Et)) for k, h in
-             [("category", "category"), ("priority", "priority")]}
-        c = t["category"]
-        _EVAL.update({"classification": {"accuracy": c["accuracy"], "macro_f1": c["macro_f1"], "labels": c["labels"],
-                                         "confusion": c["confusion"], "targets": t},
-                      "retrieval": {"recall_at_5": None, "mrr": None, "ablation": []},
-                      "fallback": {"vague_cases": 0, "flagged_low": 0}})
-    return _EVAL
+def metrics_eval(user=Depends(current_user)):
+    f = config.ARTIFACTS / "eval.json"
+    return json.loads(f.read_text()) if f.exists() else EMPTY_EVAL

@@ -1,0 +1,166 @@
+{
+  "high": {
+    "input": {
+      "title": "Outlook crashes on start",
+      "description": "Outlook keeps asking for my password, webmail works fine. All users on floor 1 are affected."
+    },
+    "true_labels": {
+      "category": "Email & Collaboration",
+      "subcategory": "Outlook",
+      "priority": "High"
+    },
+    "result": {
+      "ticket_id": "INC900032",
+      "analysis_id": "AN-0250ABFC01",
+      "timestamps": {
+        "created_at": "2026-12-10T10:10:28+00:00",
+        "recommendation_at": "2026-12-10T10:10:29+00:00"
+      },
+      "classification": {
+        "category": {
+          "label": "Email & Collaboration",
+          "confidence": 0.951,
+          "top_words": [
+            "outlook",
+            "crashes",
+            "outlook crashes"
+          ]
+        },
+        "subcategory": {
+          "label": "Outlook",
+          "confidence": 0.902
+        },
+        "priority": {
+          "label": "High",
+          "confidence": 0.731,
+          "rule_fired": "keyword \"all users\""
+        },
+        "type": {
+          "label": "Incident",
+          "confidence": 0.796
+        }
+      },
+      "similar_tickets": [
+        {
+          "ticket_id": "INC100485",
+          "subject": "Outlook crashes on start",
+          "category": "Email & Collaboration",
+          "priority": "Low",
+          "application": "Outlook",
+          "status": "Resolved",
+          "created_at": "2026-06-21T16:13:00+00:00",
+          "resolution": "Cleared the cached Outlook credentials in Credential Manager. Recreated the Outlook mail profile from Control Panel > Mail. Restarted Outlook and confirmed mail syncs. Issue resolved.",
+          "score": 0.869,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC100327",
+          "subject": "Outlook crashes on start",
+          "category": "Email & Collaboration",
+          "priority": "Medium",
+          "application": "Outlook",
+          "status": "Resolved",
+          "created_at": "2026-02-15T14:35:00+00:00",
+          "resolution": "Cleared the cached Outlook credentials in Credential Manager. Recreated the Outlook mail profile from Control Panel > Mail. Restarted Outlook and confirmed mail syncs. Issue resolved.",
+          "score": 0.869,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC100437",
+          "subject": "Outlook crashes on start",
+          "category": "Email & Collaboration",
+          "priority": "High",
+          "application": "Outlook",
+          "status": "Resolved",
+          "created_at": "2026-07-25T04:35:00+00:00",
+          "resolution": "Cleared the cached Outlook credentials in Credential Manager. Recreated the Outlook mail profile from Control Panel > Mail. Restarted Outlook and confirmed mail syncs. Issue resolved.",
+          "score": 0.818,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC100532",
+          "subject": "Outlook crashes on start",
+          "category": "Email & Collaboration",
+          "priority": "Low",
+          "application": "Outlook",
+          "status": "Resolved",
+          "created_at": "2026-08-19T19:57:00+00:00",
+          "resolution": "Started Outlook in safe mode and disabled the faulty add-in. Repaired the Office installation from Apps and Features. Restarted Outlook and verified it opens normally. Issue resolved.",
+          "score": 0.691,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC100270",
+          "subject": "Outlook crashes on start",
+          "category": "Email & Collaboration",
+          "priority": "Low",
+          "application": "Outlook",
+          "status": "Resolved",
+          "created_at": "2026-10-24T06:30:00+00:00",
+          "resolution": "Started Outlook in safe mode and disabled the faulty add-in. Repaired the Office installation from Apps and Features. Restarted Outlook and verified it opens normally. Issue resolved.",
+          "score": 0.732,
+          "is_duplicate": false
+        }
+      ],
+      "recommendation": {
+        "paths": [
+          {
+            "path_id": "path-1",
+            "title": "Steps from resolved ticket INC100327",
+            "steps": [
+              {
+                "text": "Cleared the cached Outlook credentials in Credential Manager",
+                "citations": [
+                  "INC100327"
+                ],
+                "verified": true
+              },
+              {
+                "text": "Recreated the Outlook mail profile from Control Panel > Mail",
+                "citations": [
+                  "INC100327"
+                ],
+                "verified": true
+              },
+              {
+                "text": "Restarted Outlook and confirmed mail syncs",
+                "citations": [
+                  "INC100327"
+                ],
+                "verified": true
+              }
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "source_id": "INC100327",
+            "source_type": "ticket",
+            "excerpt": "Cleared the cached Outlook credentials in Credential Manager. Restarted Outlook and confirmed mail syncs. Issue resolved.",
+            "why": "Resolved ticket in Email & Collaboration / Outlook, application Outlook; similarity 0.87"
+          },
+          {
+            "source_id": "INC100485",
+            "source_type": "ticket",
+            "excerpt": "Cleared the cached Outlook credentials in Credential Manager. Restarted Outlook and confirmed mail syncs. Issue resolved.",
+            "why": "Resolved ticket in Email & Collaboration / Outlook, application Outlook; similarity 0.87"
+          }
+        ]
+      },
+      "confidence": {
+        "score": 0.94,
+        "band": "high",
+        "signals": {
+          "C": 0.951,
+          "S": 0.869,
+          "A": 1.0
+        },
+        "reason": "Strong, consistent evidence"
+      },
+      "escalation": {
+        "suggested_group": "Messaging-L1",
+        "clarifying_question": null
+      }
+    }
+  }
+}

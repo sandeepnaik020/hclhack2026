@@ -1,0 +1,62 @@
+[
+  {
+    "kb_id": "KB001",
+    "title": "Reset network adapter (Windows)",
+    "category": "Network",
+    "body": "Open Settings > Network & Internet > Network reset. Restart the laptop. Reconnect to the VPN or Wi-Fi."
+  },
+  {
+    "kb_id": "KB002",
+    "title": "Change VPN protocol to SSL",
+    "category": "Network",
+    "body": "Open the VPN client settings. Change the protocol from IPSec to SSL. Restart the VPN client and reconnect."
+  },
+  {
+    "kb_id": "KB003",
+    "title": "Flush DNS cache",
+    "category": "Network",
+    "body": "Open a command prompt. Run ipconfig /flushdns. Reopen the browser."
+  },
+  {
+    "kb_id": "KB004",
+    "title": "Unlock an account and clear cached credentials",
+    "category": "Access & Identity",
+    "body": "Unlock the account in Active Directory. Remove saved passwords from Credential Manager. Update the password on mobile mail apps."
+  },
+  {
+    "kb_id": "KB005",
+    "title": "Re-register an MFA device",
+    "category": "Access & Identity",
+    "body": "Open the security info page. Remove the old device and add the new phone. Sync the phone time and test a sign-in."
+  },
+  {
+    "kb_id": "KB006",
+    "title": "Recreate the Outlook profile",
+    "category": "Email & Collaboration",
+    "body": "Open Control Panel > Mail > Show Profiles. Add a new profile and set it as default. Restart Outlook."
+  },
+  {
+    "kb_id": "KB007",
+    "title": "Clear the Teams cache",
+    "category": "Email & Collaboration",
+    "body": "Quit Teams. Delete the contents of the Teams cache folder. Start Teams again."
+  },
+  {
+    "kb_id": "KB008",
+    "title": "Fix stuck print jobs",
+    "category": "Hardware",
+    "body": "Restart the print spooler service. Clear the print queue. Remove and re-add the printer."
+  },
+  {
+    "kb_id": "KB009",
+    "title": "Restart the Oracle listener",
+    "category": "Application",
+    "body": "Log in to the database host. Restart the Oracle listener. Check listener.ora and test the connection."
+  },
+  {
+    "kb_id": "KB010",
+    "title": "Report a phishing email",
+    "category": "Security",
+    "body": "Use the Report Phishing button in Outlook. Do not click links. If you clicked a link, reset your password."
+  }
+]

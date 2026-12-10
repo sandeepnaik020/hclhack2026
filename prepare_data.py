@@ -121,12 +121,12 @@ def main():
     parser.add_argument(
         "--input-dir",
         type=Path,
-        default=Path(r"E:\HCL_hackathon\tickets_datase\tickets_datase"),
+        default=Path(__file__).resolve().parent / "data" / "raw",  # folder with the raw Kaggle CSVs
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path(r"E:\HCL_hackathon\data\tickets_clean.csv"),
+        default=Path(__file__).resolve().parent / "data" / "tickets_clean_it.csv",
     )
     parser.add_argument("--lang", type=str, default="en")
     args = parser.parse_args()

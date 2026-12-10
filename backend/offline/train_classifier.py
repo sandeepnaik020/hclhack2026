@@ -21,13 +21,30 @@ from app.modules.preprocess import search_text
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--min-class-count", type=int, default=clf.MIN_CLASS_COUNT)
+    ap.add_argument("--features", choices=["tfidf", "bge"], default="tfidf",
+                    help="bge = frozen bge-small embeddings as features (Arjun's model)")
     args = ap.parse_args()
 
     df = pd.read_csv(config.TICKETS_CSV, keep_default_na=False)
     df = df[~df["source"].str.contains("synthetic-open-duplicate")]
     tr, va = df[df["split"] == "train"], df[df["split"] == "val"]
     texts = [search_text(s, b) for s, b in zip(tr["subject"], tr["body"])]
-    bundle = clf.train(texts, {t: tr[t].astype(str).tolist() for t in clf.TARGETS}, args.min_class_count)
+    dense, emb_version = None, None
+    if args.features == "bge":
+        import json
+        import numpy as np
+        from app.modules.embedder import Embedder
+        emb = Embedder(backend="bge")
+        emb_version = emb.version
+        meta = json.loads((config.ARTIFACTS / "index_meta.json").read_text())
+        pool = np.load(config.ARTIFACTS / "pool_vectors.npy")
+        if meta.get("embedder") == emb.version:  # reuse the vectors build_index already computed
+            pos = {tid: i for i, tid in enumerate(meta["pool_ids"])}
+            dense = pool[[pos[t] for t in tr["ticket_id"]]]
+        else:
+            dense = emb.encode(texts)
+    bundle = clf.train(texts, {t: tr[t].astype(str).tolist() for t in clf.TARGETS}, args.min_class_count,
+                       dense=dense, embedder_version=emb_version)
     config.ARTIFACTS.mkdir(parents=True, exist_ok=True)
     joblib.dump(bundle, config.ARTIFACTS / "classifier.joblib")
 

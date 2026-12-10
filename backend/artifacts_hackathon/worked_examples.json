@@ -1,0 +1,485 @@
+{
+  "high": {
+    "input": {
+      "title": "Concern about Performance Issues in SaaS Platform",
+      "description": "Encountering difficulties with the report writing performance of the SaaS platform, which is crucial for project management. The issues seem to have started after recent software updates, possibly due to compatibility conflicts. The team has already attempted to troubleshoot by rebooting servers and optimizing database queries, but the problems persist. This is of great concern as it's impacting our ability to meet project deadlines. We are seeking assistance to resolve this matter as soon as possible. Could you please look into this?"
+    },
+    "true_labels": {
+      "category": "Performance & Outage",
+      "subcategory": "Performance",
+      "priority": "Low"
+    },
+    "result": {
+      "ticket_id": "INC900001",
+      "analysis_id": "AN-EDA492D119",
+      "timestamps": {
+        "created_at": "2026-12-10T11:11:55+00:00",
+        "recommendation_at": "2026-12-10T11:11:56+00:00"
+      },
+      "classification": {
+        "category": {
+          "label": "Performance & Outage",
+          "confidence": 0.792,
+          "top_words": [
+            "performance",
+            "performance issues",
+            "performance of"
+          ]
+        },
+        "subcategory": {
+          "label": "Performance",
+          "confidence": 0.749
+        },
+        "priority": {
+          "label": "High",
+          "confidence": 0.433,
+          "rule_fired": null
+        },
+        "type": {
+          "label": "Incident",
+          "confidence": 0.699
+        }
+      },
+      "similar_tickets": [
+        {
+          "ticket_id": "INC118716",
+          "subject": "Concern about SaaS Platform Performance",
+          "category": "Performance & Outage",
+          "priority": "High",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-02-27T20:28:00+00:00",
+          "resolution": "Will assist in troubleshooting the SaaS platform performance issue. Please provide details on recent updates and increased user load. We would like to schedule a call at [USER] to discuss and identify the root cause affecting [USER] account.",
+          "score": 0.758,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC106588",
+          "subject": "",
+          "category": "Performance & Outage",
+          "priority": "Medium",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-08-10T02:19:00+00:00",
+          "resolution": "[USER], thank you for reaching out regarding the performance issues with the project management SaaS platform. We apologize for the inconvenience caused and are committed to resolving the issue as soon as possible. To better understand and address the problem, could you please provide us with a detailed description of the integration issues with third-party products you are experiencing? Additionally, it would be helpful to know the exact error messages you are encountering and the steps you have taken so far to try to resolve the issue.",
+          "score": 0.665,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC107206",
+          "subject": "",
+          "category": "Performance & Outage",
+          "priority": "Low",
+          "application": "Database",
+          "status": "Resolved",
+          "created_at": "2026-03-17T05:55:00+00:00",
+          "resolution": "[USER], thank you for reporting the issue with the project management SaaS concerning slow performance caused by server overload. We apologize for the inconvenience caused to users. We acknowledge that initial troubleshooting steps such as restarting servers and optimizing database queries have been attempted, but the issue remains unresolved. To assist our investigation, could you please provide details of any specific error messages encountered, the times when the slow performance occurs, and any recent changes made to the system configuration?",
+          "score": 0.651,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC110684",
+          "subject": "Reported Performance Problems in SaaS",
+          "category": "Performance & Outage",
+          "priority": "Low",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-04-14T14:25:00+00:00",
+          "resolution": "",
+          "score": 0.584,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC114763",
+          "subject": "Application Crashes and Performance Issues",
+          "category": "Software Bug & Crash",
+          "priority": "High",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-05-17T12:10:00+00:00",
+          "resolution": "We have received your email regarding the application crashes and performance degradation in the SaaS project management tool. We will investigate the issue as a priority. To assist us further, please provide the specific error messages you are encountering, confirm your account number, and include your contact details. This information will help us potentially schedule a call to discuss and resolve the issue efficiently.",
+          "score": 0.584,
+          "is_duplicate": false
+        }
+      ],
+      "recommendation": {
+        "paths": [
+          {
+            "path_id": "path-1",
+            "title": "Steps from resolved ticket INC118716",
+            "steps": [
+              {
+                "text": "Will assist in troubleshooting the SaaS platform performance issue",
+                "citations": [
+                  "INC118716"
+                ],
+                "verified": true
+              },
+              {
+                "text": "Please provide details on recent updates and increased user load",
+                "citations": [
+                  "INC118716"
+                ],
+                "verified": true
+              }
+            ]
+          },
+          {
+            "path_id": "path-2",
+            "title": "Steps from resolved ticket INC106588",
+            "steps": [
+              {
+                "text": "[USER], thank you for reaching out regarding the performance issues with the project management SaaS platform",
+                "citations": [
+                  "INC106588"
+                ],
+                "verified": true
+              },
+              {
+                "text": "Additionally, it would be helpful to know the exact error messages you are encountering and the steps you have taken so far to try to resolve the issue",
+                "citations": [
+                  "INC106588"
+                ],
+                "verified": true
+              }
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "source_id": "INC118716",
+            "source_type": "ticket",
+            "excerpt": "Will assist in troubleshooting the SaaS platform performance issue. Please provide details on recent updates and increased user load. We would like to schedule a call at [USER] to discuss and identify the root cause affecting [USER] account.",
+            "why": "Resolved ticket in Performance & Outage / Performance, application Other; similarity 0.76"
+          },
+          {
+            "source_id": "INC106588",
+            "source_type": "ticket",
+            "excerpt": "[USER], thank you for reaching out regarding the performance issues with the project management SaaS platform. To better understand and address the problem, could you please provide us with a detailed description of the integration issues with third-party products you are experiencing? Additionally, it would be helpful to know the exact error messages you are encountering and the steps you have t…",
+            "why": "Resolved ticket in Performance & Outage / Performance, application Other; similarity 0.66"
+          }
+        ]
+      },
+      "confidence": {
+        "score": 0.783,
+        "band": "high",
+        "signals": {
+          "C": 0.792,
+          "S": 0.758,
+          "A": 0.8
+        },
+        "reason": "Strong, consistent evidence"
+      },
+      "escalation": {
+        "suggested_group": "Performance-Outage-L1",
+        "clarifying_question": null
+      }
+    }
+  },
+  "medium": {
+    "input": {
+      "title": "Request for Assistance with Project Management Tool",
+      "description": "The project management tool has experienced a technical issue"
+    },
+    "true_labels": {
+      "category": "Software Bug & Crash",
+      "subcategory": "Bug",
+      "priority": "High"
+    },
+    "result": {
+      "ticket_id": "INC900003",
+      "analysis_id": "AN-B82760EE89",
+      "timestamps": {
+        "created_at": "2026-12-10T11:11:56+00:00",
+        "recommendation_at": "2026-12-10T11:11:57+00:00"
+      },
+      "classification": {
+        "category": {
+          "label": "Software Bug & Crash",
+          "confidence": 0.916,
+          "top_words": [
+            "tool",
+            "technical",
+            "project"
+          ]
+        },
+        "subcategory": {
+          "label": "Bug",
+          "confidence": 0.881
+        },
+        "priority": {
+          "label": "High",
+          "confidence": 0.392,
+          "rule_fired": null
+        },
+        "type": {
+          "label": "Incident",
+          "confidence": 0.806
+        }
+      },
+      "similar_tickets": [
+        {
+          "ticket_id": "INC116327",
+          "subject": "Problem with Project Management Tool",
+          "category": "Network & Infrastructure",
+          "priority": "High",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-11-08T19:51:00+00:00",
+          "resolution": "Acknowledging the issue with the project management tool. Sorry to hear about the connectivity problems. To assist further, could you please provide details about the issue, any error messages received, and the steps you have taken so far to try and resolve the problem? This will help me better understand the issue and provide an effective solution. Let's schedule a call at a convenient time to discuss this further.",
+          "score": 0.578,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC111633",
+          "subject": "Problem with SaaS Project Management Tool Access",
+          "category": "Software Bug & Crash",
+          "priority": "Medium",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-02-21T06:15:00+00:00",
+          "resolution": "",
+          "score": 0.351,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC117824",
+          "subject": "Problem with Project Management Tool Access",
+          "category": "Software Bug & Crash",
+          "priority": "High",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-05-17T11:45:00+00:00",
+          "resolution": "",
+          "score": 0.384,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC112750",
+          "subject": "",
+          "category": "Software Bug & Crash",
+          "priority": "High",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-08-03T17:44:00+00:00",
+          "resolution": "",
+          "score": 0.291,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC118564",
+          "subject": "Problem with Project Management Tool Login",
+          "category": "Security & Access",
+          "priority": "High",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-01-28T16:37:00+00:00",
+          "resolution": "",
+          "score": 0.319,
+          "is_duplicate": false
+        }
+      ],
+      "recommendation": {
+        "paths": [
+          {
+            "path_id": "path-1",
+            "title": "Steps from resolved ticket INC116327",
+            "steps": [
+              {
+                "text": "Sorry to hear about the connectivity problems",
+                "citations": [
+                  "INC116327"
+                ],
+                "verified": true
+              }
+            ]
+          },
+          {
+            "path_id": "path-2",
+            "title": "Steps from resolved ticket INC110969",
+            "steps": [
+              {
+                "text": "Please provide details of any error messages encountered during your attempts to restart the affected services and scale resources",
+                "citations": [
+                  "INC110969"
+                ],
+                "verified": true
+              },
+              {
+                "text": "Additionally, a call will be scheduled at your earliest convenience; available at [USER]",
+                "citations": [
+                  "INC110969"
+                ],
+                "verified": true
+              }
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "source_id": "INC116327",
+            "source_type": "ticket",
+            "excerpt": "Acknowledging the issue with the project management tool. Sorry to hear about the connectivity problems. To assist further, could you please provide details about the issue, any error messages received, and the steps you have taken so far to try and resolve the problem?",
+            "why": "Resolved ticket in Network & Infrastructure / Network, application Other; similarity 0.58"
+          },
+          {
+            "source_id": "INC110969",
+            "source_type": "ticket",
+            "excerpt": "[USER] has written an acknowledgment email regarding the service outage in the project management tool, which was caused by server overload. Apologies for the inconvenience and assure prompt assistance in resolving the matter. Please provide details of any error messages encountered during your attempts to restart the affected services and scale resources.",
+            "why": "Resolved ticket in Performance & Outage / Disruption, application Other; similarity 0.31"
+          }
+        ]
+      },
+      "confidence": {
+        "score": 0.698,
+        "band": "medium",
+        "signals": {
+          "C": 0.916,
+          "S": 0.578,
+          "A": 0.6
+        },
+        "reason": "Partial support (lowest signal: match strength 58%); please verify"
+      },
+      "escalation": {
+        "suggested_group": "Software-Bug-Crash-L2",
+        "clarifying_question": null
+      }
+    }
+  },
+  "low": {
+    "input": {
+      "title": "Data Processing Delays Caused by System Overload",
+      "description": "The company faced delays in data processing, likely due to a system overload. Efforts to optimize algorithms resulted in only marginal improvements. A detailed analysis is necessary to determine the underlying cause and to develop effective measures to prevent future delays, ensuring seamless data handling."
+    },
+    "true_labels": {
+      "category": "Performance & Outage",
+      "subcategory": "Performance",
+      "priority": "Medium"
+    },
+    "result": {
+      "ticket_id": "INC900015",
+      "analysis_id": "AN-5748542454",
+      "timestamps": {
+        "created_at": "2026-12-10T11:12:06+00:00",
+        "recommendation_at": "2026-12-10T11:12:07+00:00"
+      },
+      "classification": {
+        "category": {
+          "label": "Performance & Outage",
+          "confidence": 0.843,
+          "top_words": [
+            "delays",
+            "data processing",
+            "system"
+          ]
+        },
+        "subcategory": {
+          "label": "Performance",
+          "confidence": 0.878
+        },
+        "priority": {
+          "label": "High",
+          "confidence": 0.43,
+          "rule_fired": null
+        },
+        "type": {
+          "label": "Incident",
+          "confidence": 0.661
+        }
+      },
+      "similar_tickets": [
+        {
+          "ticket_id": "INC104276",
+          "subject": "Problems with Data Processing Delays",
+          "category": "Performance & Outage",
+          "priority": "Medium",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-01-06T02:30:00+00:00",
+          "resolution": "",
+          "score": 0.4,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC108023",
+          "subject": "Problem with Data Processing Delays",
+          "category": "Performance & Outage",
+          "priority": "Medium",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-05-20T14:45:00+00:00",
+          "resolution": "",
+          "score": 0.401,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC101758",
+          "subject": "Challenges in Data Processing Speed",
+          "category": "Performance & Outage",
+          "priority": "Medium",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-04-17T08:13:00+00:00",
+          "resolution": "I would be happy to help resolve the slow data processing issue. To better understand the problem, could you please provide details on the current system configuration and the troubleshooting steps that have been taken so far? We can schedule a call at your convenience to discuss and identify the root cause and potential solutions.",
+          "score": 0.42,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC121017",
+          "subject": "Challenge with Delayed Data Processing",
+          "category": "Performance & Outage",
+          "priority": "Medium",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-02-27T04:39:00+00:00",
+          "resolution": "I would be happy to help resolve the slow data processing issue. To better understand the problem, could you please provide details on the current system configuration and the troubleshooting steps you have already taken? We can schedule a call at your convenience to discuss and identify the root cause and potential solutions.",
+          "score": 0.431,
+          "is_duplicate": false
+        },
+        {
+          "ticket_id": "INC108747",
+          "subject": "Problem with Sluggish Data Processing",
+          "category": "Performance & Outage",
+          "priority": "Medium",
+          "application": "Other",
+          "status": "Resolved",
+          "created_at": "2026-03-07T01:25:00+00:00",
+          "resolution": "I would be happy to help resolve the issue with sluggish data processing. To better understand the problem, could you please provide details about your current system configuration and the troubleshooting steps you have already taken? Additionally, it would be convenient to schedule a call to discuss and identify the root cause and potential solutions.",
+          "score": 0.384,
+          "is_duplicate": false
+        }
+      ],
+      "recommendation": {
+        "paths": [],
+        "evidence": [
+          {
+            "source_id": "INC101758",
+            "source_type": "ticket",
+            "excerpt": "I would be happy to help resolve the slow data processing issue. To better understand the problem, could you please provide details on the current system configuration and the troubleshooting steps that have been taken so far? We can schedule a call at your convenience to discuss and identify the root cause and potential solutions.",
+            "why": "Resolved ticket in Performance & Outage / Performance, application Other; similarity 0.42"
+          },
+          {
+            "source_id": "INC121017",
+            "source_type": "ticket",
+            "excerpt": "I would be happy to help resolve the slow data processing issue. To better understand the problem, could you please provide details on the current system configuration and the troubleshooting steps you have already taken? We can schedule a call at your convenience to discuss and identify the root cause and potential solutions.",
+            "why": "Resolved ticket in Performance & Outage / Performance, application Other; similarity 0.43"
+          }
+        ]
+      },
+      "confidence": {
+        "score": 0.758,
+        "band": "low",
+        "signals": {
+          "C": 0.843,
+          "S": 0.431,
+          "A": 1.0
+        },
+        "reason": "No usable fix steps in the evidence"
+      },
+      "escalation": {
+        "suggested_group": "Performance-Outage-L1",
+        "clarifying_question": "Please add which application or service is affected, the exact error message or code."
+      }
+    }
+  }
+}

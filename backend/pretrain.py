@@ -9,7 +9,10 @@ from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import train_test_split
 
 # 1. Load cleaned data & split DataFrame once (same split order as before!)
-df = pd.read_csv(r"E:\HCL_hackathon\data\tickets_clean.csv")
+ROOT = Path(__file__).resolve().parent.parent
+df = pd.read_csv(ROOT / "data" / "tickets_clean.csv")
+# leak-free input: the CSV's search_text column contains the symptom tags (subcategory leak)
+df["model_text"] = (df["title"].fillna("") + " " + df["description"].fillna("")).str.strip()
 df = df.sample(3000, random_state=42)   # remove later for full 19k run
 
 train_df, test_df = train_test_split(
@@ -23,8 +26,8 @@ if Path("X_train_vec.npy").exists() and Path("X_test_vec.npy").exists():
     print("Loaded cached BGE embeddings!")
 else:
     embedder = SentenceTransformer("BAAI/bge-small-en-v1.5")
-    X_train_vec = embedder.encode(train_df["search_text"].tolist(), normalize_embeddings=True, show_progress_bar=True)
-    X_test_vec  = embedder.encode(test_df["search_text"].tolist(),  normalize_embeddings=True, show_progress_bar=True)
+    X_train_vec = embedder.encode(train_df["model_text"].tolist(), normalize_embeddings=True, show_progress_bar=True)
+    X_test_vec  = embedder.encode(test_df["model_text"].tolist(),  normalize_embeddings=True, show_progress_bar=True)
     np.save("X_train_vec.npy", X_train_vec)
     np.save("X_test_vec.npy",  X_test_vec)
 

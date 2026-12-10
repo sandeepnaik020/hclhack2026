@@ -1,0 +1,5 @@
+ticket_id,priority,mode,minutes,analyst,order
+INC100001,Medium,manual,,analyst01,manual-first
+INC100002,High,assisted,,analyst01,manual-first
+INC100003,Low,assisted,,analyst02,assisted-first
+INC100004,Medium,manual,,analyst02,assisted-first

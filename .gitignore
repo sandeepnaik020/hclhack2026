@@ -33,3 +33,7 @@ target/
 
 # Logs
 *.log
+
+# Data (large CSVs, share outside git)
+data/*.csv
+models/

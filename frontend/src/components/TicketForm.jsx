@@ -20,7 +20,9 @@ export default function TicketForm({ onSubmit, loading, applications = [] }) {
       className="ticket-form"
       onSubmit={(e) => {
         e.preventDefault();
-        if (canSubmit) onSubmit(form);
+        // backend needs a title: if empty, use the first 8 words of the description
+        const title = form.title.trim() || form.description.trim().split(/\s+/).slice(0, 8).join(" ");
+        if (canSubmit) onSubmit({ ...form, title });
       }}
     >
       <label>

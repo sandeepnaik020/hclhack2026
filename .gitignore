@@ -37,3 +37,6 @@ target/
 # Data (large CSVs, share outside git)
 data/*.csv
 models/
+
+# The hackathon dataset is needed to run the pipeline from a fresh clone
+!data/tickets_clean.csv

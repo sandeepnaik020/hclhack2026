@@ -3,8 +3,15 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 
-df1 = pd.read_csv(r"E:\HCL_hackathon\tickets_datase\tickets_datase\aa_dataset-tickets-multi-lang-5-2-50-version.csv")
-df2 = pd.read_csv(r"E:\HCL_hackathon\tickets_datase\tickets_datase\dataset-tickets-multi-lang-4-20k.csv")
+import argparse
+
+_ap = argparse.ArgumentParser(description="Merge the two raw Kaggle ticket CSVs into data/tickets_clean.csv")
+_raw = Path(__file__).resolve().parent / "data" / "raw"
+_ap.add_argument("--csv1", default=str(_raw / "aa_dataset-tickets-multi-lang-5-2-50-version.csv"))
+_ap.add_argument("--csv2", default=str(_raw / "dataset-tickets-multi-lang-4-20k.csv"))
+_args = _ap.parse_args()
+df1 = pd.read_csv(_args.csv1)
+df2 = pd.read_csv(_args.csv2)
 print(df1.head())
 print(df2.head())
 # 1. Align common columns & combine (auto-drops extra cols like 'version')
@@ -62,7 +69,7 @@ final_cols = [
 ]
 df = df[[c for c in final_cols if c in df.columns]]
 
-output_path = Path("data/tickets_clean.csv")
+output_path = Path(__file__).resolve().parent / "data" / "tickets_clean.csv"
 output_path.parent.mkdir(parents=True, exist_ok=True)
 df.to_csv(output_path, index=False)
 

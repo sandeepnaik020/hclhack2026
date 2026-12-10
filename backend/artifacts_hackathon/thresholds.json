@@ -1,0 +1,12 @@
+{
+  "sim_p05": 0.7888121008872986,
+  "sim_p95": 0.9594332575798035,
+  "min_evidence_sim": 0.7130608558654785,
+  "duplicate_sim": 0.9537678956985474,
+  "duplicate_window_hours": 48,
+  "step_support_sim": 0.591269063949585,
+  "high_band": 0.75,
+  "low_band": 0.5,
+  "weak_signal_floor": 0.3,
+  "min_description_chars": 25
+}

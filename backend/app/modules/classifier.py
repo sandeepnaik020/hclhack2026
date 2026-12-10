@@ -1,7 +1,8 @@
 """FR-01: category, subcategory, priority and type from TEXT ONLY.
 
-TF-IDF -> Logistic Regression (class_weight="balanced"), calibrated with 3-fold sigmoid
-calibration. No synthetic columns (application, environment) are used as features, so they
+Features: TF-IDF (default) or frozen bge-small sentence embeddings (features="bge", Arjun's model:
+bge-small + calibrated Logistic Regression). Either way: Logistic Regression (class_weight="balanced"),
+calibrated with 3-fold sigmoid calibration. The "why" words always come from a TF-IDF explainer. No synthetic columns (application, environment) are used as features, so they
 cannot leak labels or add noise. Training data keeps its natural class mix (no resampling).
 """
 from __future__ import annotations
@@ -32,14 +33,18 @@ def merge_rare(values: list[str], min_count: int = MIN_CLASS_COUNT) -> tuple[lis
     return [v if v in keep else "Other" for v in values], keep
 
 
-def train(texts: list[str], labels: dict[str, list[str]], min_count: int = MIN_CLASS_COUNT) -> dict:
+def train(texts: list[str], labels: dict[str, list[str]], min_count: int = MIN_CLASS_COUNT,
+          dense: np.ndarray | None = None, embedder_version: str | None = None) -> dict:
+    """dense: optional bge embeddings of `texts` (rows aligned); if given, models use them as features."""
     from sklearn.calibration import CalibratedClassifierCV
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
 
     vec = TfidfVectorizer(sublinear_tf=True, ngram_range=(1, 2), min_df=2, max_features=60000)
     X = vec.fit_transform(texts)
-    bundle = {"vectorizer": vec, "models": {}, "explainers": {}, "kept": {}, "sub_to_cat": {}}
+    F = X if dense is None else dense
+    bundle = {"vectorizer": vec, "models": {}, "explainers": {}, "kept": {}, "sub_to_cat": {},
+              "features": "tfidf" if dense is None else "bge", "embedder": embedder_version}
     merged = {}
     for t in TARGETS:
         y = labels[t]
@@ -50,7 +55,7 @@ def train(texts: list[str], labels: dict[str, list[str]], min_count: int = MIN_C
         base = LogisticRegression(class_weight="balanced", max_iter=3000, C=4.0)
         n_min = min(Counter(y).values())
         cv = 3 if n_min >= 3 else 2
-        model = CalibratedClassifierCV(base, method="sigmoid", cv=cv).fit(X, y)
+        model = CalibratedClassifierCV(base, method="sigmoid", cv=cv).fit(F, y)
         bundle["models"][t] = model
         bundle["explainers"][t] = LogisticRegression(class_weight="balanced", max_iter=3000, C=4.0).fit(X, y)
     pairs = Counter(zip(merged["category"], merged["subcategory"]))
@@ -58,14 +63,25 @@ def train(texts: list[str], labels: dict[str, list[str]], min_count: int = MIN_C
     for (c, s), n in pairs.items():
         sub_to_cat.setdefault(s, set()).add(c)
     bundle["sub_to_cat"] = {s: sorted(cs) for s, cs in sub_to_cat.items()}
-    bundle["version"] = f"tfidf-lr-calibrated-{len(texts)}"
+    bundle["version"] = f"{bundle['features']}-lr-calibrated-{len(texts)}"
     return bundle
 
 
 class Classifier:
-    def __init__(self, path=None):
+    def __init__(self, path=None, embedder=None):
         self.bundle = joblib.load(path or (config.ARTIFACTS / "classifier.joblib"))
         self.version = self.bundle.get("version", "unknown")
+        self.features = self.bundle.get("features", "tfidf")
+        # share the app's embedder only if it is the same bge model the classifier was trained with
+        ok = embedder is not None and embedder.version == self.bundle.get("embedder")
+        self._embedder = embedder if ok else None
+
+    def _dense(self, texts: list[str]) -> np.ndarray:
+        if self._embedder is None:
+            from .embedder import Embedder
+            name = (self.bundle.get("embedder") or "bge:").split(":", 1)[1] or None
+            self._embedder = Embedder(backend="bge", model=name)
+        return self._embedder.encode(texts)
 
     def _top_words(self, x, target: str, label: str, k: int = 3) -> list[str]:
         exp = self.bundle["explainers"][target]
@@ -80,13 +96,16 @@ class Classifier:
         names = self.bundle["vectorizer"].get_feature_names_out()
         return [names[j] for j, c in best if c > 0]
 
-    def predict(self, text: str) -> dict:
+    def predict(self, text: str, dense_row: np.ndarray | None = None) -> dict:
         x = self.bundle["vectorizer"].transform([text])
+        f = x
+        if self.features == "bge":
+            f = (dense_row if dense_row is not None else self._dense([text])[0]).reshape(1, -1)
         out = {}
         probs = {}
         for t in TARGETS:
             m = self.bundle["models"][t]
-            p = m.predict_proba(x)[0]
+            p = m.predict_proba(f)[0]
             probs[t] = dict(zip(m.classes_, p))
         # category
         cat = max(probs["category"], key=probs["category"].get)
@@ -111,8 +130,9 @@ class Classifier:
     def predict_labels(self, texts: list[str]) -> dict[str, list[str]]:
         """Batch prediction of plain labels (used by evaluation)."""
         res = {t: [] for t in TARGETS}
-        for txt in texts:
-            p = self.predict(txt)
+        dense = self._dense(texts) if self.features == "bge" else [None] * len(texts)
+        for txt, d in zip(texts, dense):
+            p = self.predict(txt, d)
             for t in TARGETS:
                 res[t].append(p[t]["label"])
         return res

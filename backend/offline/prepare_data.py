@@ -78,6 +78,62 @@ def from_tobi(path: str, queues: list[str]) -> pd.DataFrame:
     return out.reset_index(drop=True)
 
 
+def paraphrase_families(texts: list[str], threshold: float = 0.5) -> np.ndarray:
+    """Connected components of 'TF-IDF cosine >= threshold'. The hackathon data contains many reworded
+    copies of the same ticket; splitting by family keeps copies out of both train and test."""
+    import scipy.sparse as sp
+    from scipy.sparse.csgraph import connected_components
+    from sklearn.feature_extraction.text import TfidfVectorizer
+
+    X = TfidfVectorizer(sublinear_tf=True, ngram_range=(1, 2), min_df=2, max_features=50000).fit_transform(texts)
+    rows, cols = [], []
+    for s in range(0, X.shape[0], 2000):
+        r, c = np.nonzero((X[s:s + 2000] @ X.T).toarray() >= threshold)
+        rows.append(r + s); cols.append(c)
+    r, c = np.concatenate(rows), np.concatenate(cols)
+    g = sp.coo_matrix((np.ones(len(r)), (r, c)), shape=(X.shape[0],) * 2)
+    return connected_components(g, directed=False)[1]
+
+
+def from_hackathon(path: str) -> pd.DataFrame:
+    """The hackathon's tickets_clean.csv (ticket_id,title,description,symptoms,search_text,category,
+    subcategory,type,priority,resolution). Labels: Arjun's IT taxonomy from the symptom tags."""
+    from offline.it_taxonomy import map_tags
+
+    df = pd.read_csv(path)
+    n0 = len(df)
+    df = df.dropna(subset=["description", "resolution"])
+    df["title"] = df["title"].fillna("").astype(str)
+    key = (df["title"].str.lower().str.strip() + "|" + df["description"].astype(str).str.lower().str.strip())
+    df = df[~key.duplicated()].copy()
+    tags = df["symptoms"].fillna("").astype(str).str.split(",")
+    mapped = [map_tags(t) for t in tags]
+    df["it_category"] = [m[0] for m in mapped]
+    df["it_subcategory"] = [m[1] for m in mapped]
+    keep = df["it_category"].notna()
+    print(f"rows: {n0} -> {len(df)} after empty/duplicate removal -> {int(keep.sum())} with an IT-taxonomy tag")
+    df, tags = df[keep], tags[keep]
+
+    out = pd.DataFrame({
+        "subject": df["title"], "body": df["description"].astype(str), "answer": df["resolution"].astype(str),
+        "category": df["it_category"], "subcategory": df["it_subcategory"],
+        "priority": df["priority"].astype(str).str.lower().map(PRIORITY_MAP).fillna("Medium"),
+        "type": df["type"].astype(str),
+    })
+    out["is_fix"] = [int(is_real_fix(a)) for a in out["answer"]]
+    out["application"] = [detect_application(f"{s} {b}") or "Other" for s, b in zip(out["subject"], out["body"])]
+    out["assignment_group"] = [f"{re.sub(r'[^A-Za-z]+', '-', c).strip('-')}-{'L2' if p == 'High' else 'L1'}"
+                               for c, p in zip(out["category"], out["priority"])]
+    out["restricted"] = [int(bool({t.strip().lower() for t in ts} & SECURITY_TAGS)) for ts in tags]
+    out["source"] = "hackathon:" + df["ticket_id"].astype(str)
+    out = out.reset_index(drop=True)
+    out["family_id"] = paraphrase_families([f"{s} | {b}" for s, b in zip(out["subject"], out["body"])])
+    print("category:", out["category"].value_counts().to_dict())
+    print("priority:", out["priority"].value_counts().to_dict())
+    print(f"real-fix answers: {out['is_fix'].sum()} of {len(out)}; paraphrase families: {out['family_id'].nunique()}")
+    return out
+
+
 def from_demo() -> tuple[pd.DataFrame, list[dict]]:
     from offline.demo_data import generate
     rows, kb = generate()
@@ -89,12 +145,23 @@ def finalize(df: pd.DataFrame, seed: int = 42, dup_per_subcategory: bool = False
     df = df.sample(frac=1, random_state=seed).reset_index(drop=True)
     # stratified 70/15/15 by category, natural class mix kept
     df["split"] = "train"
-    for _, idx in df.groupby("category").groups.items():
-        idx = list(idx)
-        n = len(idx)
-        n_val, n_test = int(round(n * 0.15)), int(round(n * 0.15))
-        df.loc[idx[:n_val], "split"] = "val"
-        df.loc[idx[n_val:n_val + n_test], "split"] = "test"
+    if "family_id" in df.columns:  # family-aware 70/15/15: reworded copies never cross splits
+        from sklearn.model_selection import StratifiedGroupKFold
+
+        cv = StratifiedGroupKFold(n_splits=20, shuffle=True, random_state=seed)
+        folds = np.empty(len(df), int)
+        for k, (_, te) in enumerate(cv.split(df, df["category"], groups=df["family_id"])):
+            folds[te] = k
+        df.loc[folds < 3, "split"] = "val"
+        df.loc[(folds >= 3) & (folds < 6), "split"] = "test"
+        df = df.drop(columns="family_id")
+    else:  # stratified 70/15/15 by category
+        for _, idx in df.groupby("category").groups.items():
+            idx = list(idx)
+            n = len(idx)
+            n_val, n_test = int(round(n * 0.15)), int(round(n * 0.15))
+            df.loc[idx[:n_val], "split"] = "val"
+            df.loc[idx[n_val:n_val + n_test], "split"] = "test"
     df["ticket_id"] = [f"INC{100000 + i}" for i in range(len(df))]
     df["environment"] = rng.choice(["prod", "uat", "dev"], len(df), p=[0.6, 0.25, 0.15])
     df["status"] = np.where(df["split"] == "train", "Resolved", "Closed")
@@ -125,7 +192,7 @@ def finalize(df: pd.DataFrame, seed: int = 42, dup_per_subcategory: bool = False
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--source", choices=["tobi", "demo"], required=True)
+    ap.add_argument("--source", choices=["tobi", "demo", "hackathon"], required=True)
     ap.add_argument("--input", help="CSV path, or hf:Tobi-Bueck/customer-support-tickets")
     ap.add_argument("--queues", default=",".join(IT_QUEUES), help="comma-separated queues to keep ('' = all)")
     ap.add_argument("--kb", help="JSON list of {kb_id,title,category,body} (approved knowledge articles)")
@@ -141,6 +208,9 @@ def main():
             kb = json.loads(config.KB_JSON.read_text(encoding="utf-8"))  # keep the existing approved articles
         else:
             kb = []
+    elif args.source == "hackathon":
+        df = from_hackathon(args.input or str(config.BASE_DIR.parent / "data" / "tickets_clean.csv"))
+        kb = json.loads(open(args.kb, encoding="utf-8").read()) if args.kb else []  # demo KB is off-topic here
     else:
         df, kb = from_demo()
     df = finalize(df, dup_per_subcategory=(args.source == "demo"))

@@ -26,7 +26,7 @@ class AppState:
         db.init(self.con)
         self.th = config.load_thresholds()
         self.embedder = Embedder()
-        self.classifier = Classifier()
+        self.classifier = Classifier(embedder=self.embedder)
         self.retriever = Retriever(self.con, self.embedder, self.th)
         self.llm = make_client()
         self.embedder.encode(["warm up"])  # load the model now, not on the first request

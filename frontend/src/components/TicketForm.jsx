@@ -13,7 +13,7 @@ const EMPTY = { title: "", description: "", application: "", environment: "" };
 export default function TicketForm({ onSubmit, loading, applications = [] }) {
   const [form, setForm] = useState(EMPTY);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const canSubmit = form.title.trim() && form.description.trim() && !loading;
+  const canSubmit = form.description.trim() && !loading; // title is optional
 
   return (
     <form
@@ -40,7 +40,7 @@ export default function TicketForm({ onSubmit, loading, applications = [] }) {
       </label>
 
       <label>
-        Title *
+        Title (optional)
         <input value={form.title} onChange={set("title")} placeholder="Short summary, e.g. VPN keeps disconnecting" />
       </label>
 

@@ -1,18 +1,49 @@
-# hclhack2026
+# ResolveIQ: AI assistant for IT support tickets
 
-Our team's project for the **HCL Hackathon 2026**.
+Built by our team for the **HCL Hackathon 2026**.
 
-> 📝 Problem statement and solution summary go here once we have them.
+ResolveIQ reads a new IT support ticket, assigns its category, subcategory and priority, finds the most similar
+past tickets, and drafts fix steps in which **every step cites the past ticket it came from**. Each answer gets
+a confidence band, so the app can show it, ask an agent to verify it, or send the ticket to a person.
+
+## Results (held-out test split, `backend/artifacts_hackathon/eval.json`)
+
+| What | Result |
+|---|---|
+| Category: accuracy / macro F1 | 0.897 / 0.874 |
+| Subcategory: accuracy / macro F1 | 0.819 / 0.746 |
+| Category accuracy, high-confidence band | 0.963 (82 of 120 pipeline runs) |
+| Category accuracy, low-confidence band | 0.143, so these tickets go to a person |
+| Fix steps with a valid, checked citation | 337 of 337 (100%) |
+| Retrieval Recall@5 / MRR | 0.554 / 0.415 |
+
+Priority is the weakest target (accuracy 0.458): the text of a ticket says little about its real urgency.
+
+**Label-noise experiment.** We used SHAP to find and remove mislabeled training tickets. With 40% of labels
+flipped on purpose, it found the wrong labels with 86% precision and raised macro F1 from 0.719 to 0.757
+(McNemar p = 0.0001). At 10–30% noise the gain was not statistically significant. Full method and results:
+[`reports/noise_experiment.md`](reports/noise_experiment.md).
+
+## Tech stack
+
+Python, FastAPI, scikit-learn, sentence-transformers (BAAI/bge-small-en-v1.5), BM25, SHAP, Ollama (Qwen 2.5),
+JavaScript (React and Vite).
+
+## Data
+
+English IT-queue rows of the public *customer-support-tickets* dataset by Tobi-Bueck (Kaggle /
+Hugging Face), licensed **CC BY-NC 4.0**. The source describes it as synthetic. See
+[`backend/data/DATA_CARD.md`](backend/data/DATA_CARD.md).
 
 ## Team
 
-| Name | Role | GitHub |
-|------|------|--------|
-| Sandeep Naik | Team lead | [sandeepnaik020](https://github.com/sandeepnaik020) |
-|  |  | [arjun-a-k](https://github.com/arjun-a-k) |
-|  |  | [Bendi2402](https://github.com/Bendi2402) |
-|  |  | [srikanth2245](https://github.com/srikanth2245) |
-|  |  | [shahulhameed2002](https://github.com/shahulhameed2002) |
+| GitHub | Role |
+|---|---|
+| [sandeepnaik020](https://github.com/sandeepnaik020) | Team lead |
+| [arjun-a-k](https://github.com/arjun-a-k) | Team member |
+| [Bendi2402](https://github.com/Bendi2402) | Team member |
+| [srikanth2245](https://github.com/srikanth2245) | Team member |
+| [shahulhameed2002](https://github.com/shahulhameed2002) | Team member |
 
 ## Repository layout
 
@@ -32,7 +63,7 @@ git clone https://github.com/sandeepnaik020/hclhack2026.git
 cd hclhack2026
 ```
 
-Then follow the setup steps in `frontend/README.md` and `backend/README.md` (to be filled in once the stack is chosen).
+Then follow `frontend/README.md` and `backend/README.md`, or use the one-command script below.
 
 ## How we work
 

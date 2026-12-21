@@ -45,8 +45,16 @@ Hugging Face), licensed **CC BY-NC 4.0**. The source describes it as synthetic. 
 | [srikanth2245](https://github.com/srikanth2245) | Team member |
 | [shahulhameed2002](https://github.com/shahulhameed2002) | Team member |
 
-## Repository layout
 
+## Contributions
+
+| GitHub | Contribution |
+|---|---|
+| [shahulhameed2002](https://github.com/shahulhameed2002) | **Frontend (React + Vite)**<br>• **Ticket analysis screen:** category, priority and confidence, similar past tickets, and fix steps linked to their source, so analysts can check before acting.<br>• **Low-confidence handling:** escalates or asks a clarifying question instead of guessing.<br>• **Search history:** find past fixes with filters.<br>• **Dashboard and audit log:** accuracy, resolution time (MTTR) and a record of every decision.<br><br>**Backend (Python + FastAPI)**<br>• **API:** connects the screens to the AI pipeline with validated requests.<br>• **Hybrid search (BM25 + dense, RRF):** matches exact words like error codes and similar meaning, then merges both; also flags duplicates.<br>• **Citation checker:** removes any fix step not found in its cited ticket.<br>• **Confidence scoring:** decides to show, verify or escalate.<br>• **Database and audit log:** stores every analysis and decision for review.<br>• **Automated tests:** catch breaking changes early. |
+| [arjun-a-k](https://github.com/arjun-a-k) | — |
+| [Bendi2402](https://github.com/Bendi2402) | — |
+| [srikanth2245](https://github.com/srikanth2245) | — |
+| [sandeepnaik020](https://github.com/sandeepnaik020) | — |
 ```
 hclhack2026/
 ├── frontend/      # UI / client app
